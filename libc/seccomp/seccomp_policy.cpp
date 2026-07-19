@@ -89,6 +89,20 @@ static const size_t primary_system_filter_size = riscv64_system_filter_size;
 static const long primary_setresgid = __riscv64_setresgid;
 static const long primary_setresuid = __riscv64_setresuid;
 
+#elif defined(__loongarch__)
+
+#define PRIMARY_ARCH AUDIT_ARCH_LOONGARCH64
+static const struct sock_filter* primary_app_filter = loongarch64_app_filter;
+static const size_t primary_app_filter_size = loongarch64_app_filter_size;
+static const struct sock_filter* primary_app_zygote_filter = loongarch64_app_zygote_filter;
+static const size_t primary_app_zygote_filter_size = loongarch64_app_zygote_filter_size;
+static const struct sock_filter* primary_system_filter = loongarch64_system_filter;
+static const size_t primary_system_filter_size = loongarch64_system_filter_size;
+
+// TODO: use actual LoongArch64 syscall numbers
+static const long primary_setresgid = 119;   // __NR_setresgid placeholder
+static const long primary_setresuid = 117;   // __NR_setresuid placeholder
+
 #else
 #error No architecture was defined!
 #endif

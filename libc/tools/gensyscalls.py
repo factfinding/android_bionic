@@ -7,7 +7,7 @@
 import sys
 
 
-SupportedArchitectures = [ "arm", "arm64", "riscv64", "x86", "x86_64" ]
+SupportedArchitectures = [ "arm", "arm64", "loongarch64", "riscv64", "x86", "x86_64" ]
 
 syscall_stub_header = \
 """
@@ -88,6 +88,24 @@ riscv64_call = syscall_stub_header + """\
 1:
     neg     a0, a0
     tail    __set_errno_internal
+END(%(func)s)
+"""
+
+#
+# LoongArch64 assembler templates for each syscall stub
+#
+
+loongarch64_call = syscall_stub_header + """\
+    li.d    $a7, %(__NR_name)s
+    syscall 0
+
+    li.d    $a7, -MAX_ERRNO
+    bgeu    $a0, $a7, 1f
+
+    jr      $ra
+1:
+    sub.d   $a0, $zero, $a0
+    b       __set_errno_internal
 END(%(func)s)
 """
 
@@ -228,6 +246,10 @@ def arm64_genstub(syscall):
 
 def riscv64_genstub(syscall):
     return riscv64_call % syscall
+
+
+def loongarch64_genstub(syscall):
+    return loongarch64_call % syscall
 
 
 def x86_genstub(syscall):
@@ -445,6 +467,9 @@ def main(arch, syscall_file):
 
         if "arm64" in syscall:
             syscall["asm-arm64"] = arm64_genstub(syscall) + aliases(syscall)
+
+        if "loongarch64" in syscall:
+            syscall["asm-loongarch64"] = add_footer(64, loongarch64_genstub(syscall), syscall)
 
         if "riscv64" in syscall:
             syscall["asm-riscv64"] = riscv64_genstub(syscall) + aliases(syscall)

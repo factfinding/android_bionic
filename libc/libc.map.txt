@@ -682,28 +682,28 @@ LIBC {
     nftw64;
     nice;
     nrand48;
-    ns_format_ttl; # arm64 x86_64 riscv64 introduced=22
-    ns_get16; # arm64 x86_64 riscv64 introduced=22
-    ns_get32; # arm64 x86_64 riscv64 introduced=22
-    ns_initparse; # arm64 x86_64 riscv64 introduced=22
-    ns_makecanon; # arm64 x86_64 riscv64 introduced=22
-    ns_msg_getflag; # arm64 x86_64 riscv64 introduced=22
-    ns_name_compress; # arm64 x86_64 riscv64 introduced=22
-    ns_name_ntol; # arm64 x86_64 riscv64 introduced=22
-    ns_name_ntop; # arm64 x86_64 riscv64 introduced=22
-    ns_name_pack; # arm64 x86_64 riscv64 introduced=22
-    ns_name_pton; # arm64 x86_64 riscv64 introduced=22
-    ns_name_rollback; # arm64 x86_64 riscv64 introduced=22
-    ns_name_skip; # arm64 x86_64 riscv64 introduced=22
-    ns_name_uncompress; # arm64 x86_64 riscv64 introduced=22
-    ns_name_unpack; # arm64 x86_64 riscv64 introduced=22
-    ns_parserr; # arm64 x86_64 riscv64 introduced=22
-    ns_put16; # arm64 x86_64 riscv64 introduced=22
-    ns_put32; # arm64 x86_64 riscv64 introduced=22
-    ns_samename; # arm64 x86_64 riscv64 introduced=22
-    ns_skiprr; # arm64 x86_64 riscv64 introduced=22
-    ns_sprintrr; # arm64 x86_64 riscv64 introduced=22
-    ns_sprintrrf; # arm64 x86_64 riscv64 introduced=22
+    ns_format_ttl; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_get16; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_get32; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_initparse; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_makecanon; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_msg_getflag; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_compress; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_ntol; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_ntop; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_pack; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_pton; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_rollback; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_skip; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_uncompress; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_name_unpack; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_parserr; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_put16; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_put32; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_samename; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_skiprr; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_sprintrr; # arm64 loongarch64 riscv64 x86_64 introduced=22
+    ns_sprintrrf; # arm64 loongarch64 riscv64 x86_64 introduced=22
     nsdispatch;
     ntohl;
     ntohs;
@@ -742,7 +742,7 @@ LIBC {
     pread;
     pread64;
     printf;
-    prlimit; # arm64 x86_64 riscv64
+    prlimit; # arm64 loongarch64 riscv64 x86_64
     prlimit64;
     process_vm_readv; # introduced=23
     process_vm_writev; # introduced=23
@@ -772,7 +772,7 @@ LIBC {
     pthread_cond_signal;
     pthread_cond_timedwait;
     pthread_cond_timedwait_monotonic; # arm x86
-    pthread_cond_timedwait_monotonic_np; # introduced-arm=9 introduced-x86=9 introduced-arm64=28 introduced-x64_64=28 introduced-riscv64=28
+    pthread_cond_timedwait_monotonic_np; # introduced-arm=9 introduced-x86=9 introduced-arm64=28 introduced-x64_64=28 introduced-riscv64=28 introduced-loongarch64=28
     pthread_cond_timedwait_relative_np; # arm x86
     pthread_cond_timeout_np; # arm x86
     pthread_cond_wait;
@@ -1449,7 +1449,7 @@ LIBC_Q { # introduced=29
     ___tls_get_addr; # x86
     __aeabi_read_tp; # arm
     __res_randomid;
-    __tls_get_addr; # arm riscv64 x86_64
+    __tls_get_addr; # arm loongarch64 riscv64 x86_64
     android_fdsan_close_with_tag;
     android_fdsan_create_owner_tag;
     android_fdsan_exchange_owner_tag;

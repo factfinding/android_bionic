@@ -145,6 +145,25 @@
 #define TLS_SLOT_ART_THREAD_SELF (-1)
 #define MAX_TLS_SLOT             (-1)
 
+#elif defined(__loongarch__)
+
+// LoongArch uses TLS Variant I (like RISC-V), with $tp pointing just past
+// the TCB. Same TLS slot layout as RISC-V.
+
+#define MIN_TLS_SLOT (-10)
+
+#define TLS_SLOT_NATIVE_BRIDGE_GUEST_STATE (-10)
+#define TLS_SLOT_BIONIC_TLS      (-9)
+#define TLS_SLOT_DTV             (-8)
+#define TLS_SLOT_THREAD_ID       (-7)
+#define TLS_SLOT_APP             (-6)
+#define TLS_SLOT_OPENGL          (-5)
+#define TLS_SLOT_OPENGL_API      (-4)
+#define TLS_SLOT_STACK_GUARD     (-3)
+#define TLS_SLOT_SANITIZER       (-2)
+#define TLS_SLOT_ART_THREAD_SELF (-1)
+#define MAX_TLS_SLOT             (-1)
+
 #endif
 
 #define BIONIC_TLS_SLOTS (MAX_TLS_SLOT - MIN_TLS_SLOT + 1)

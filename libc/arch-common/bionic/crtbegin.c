@@ -94,6 +94,8 @@ __asm__(PRE
         "call _start_main" POST);
 #elif defined(__riscv)
 __asm__(PRE "li fp,0; li ra,0; mv a0,sp; tail _start_main" POST);
+#elif defined(__loongarch__)
+__asm__(PRE "li.d $fp,0; li.d $ra,0; ori $a0,$sp,0; b _start_main" POST);
 #elif defined(__x86_64__)
 __asm__(PRE "xorl %ebp, %ebp; movq %rsp,%rdi; andq $~0xf,%rsp; callq _start_main" POST);
 #else

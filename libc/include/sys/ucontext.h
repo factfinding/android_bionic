@@ -312,6 +312,33 @@ typedef struct ucontext {
   struct _libc_fpstate __fpregs_mem;
 } ucontext_t;
 
+
+#elif defined(__loongarch__)
+
+#define NGREG 33 /* 32 general regs + pc */
+
+typedef unsigned long greg_t;
+typedef greg_t gregset_t[NGREG];
+
+/* LoongArch kernel uses struct sigcontext directly. */
+typedef struct { unsigned int __pad; } fpregset_t;
+
+#include <asm/sigcontext.h>
+typedef struct sigcontext mcontext_t;
+
+typedef struct ucontext {
+  unsigned long uc_flags;
+  struct ucontext* uc_link;
+  stack_t uc_stack;
+  union {
+    sigset_t uc_sigmask;
+    sigset64_t uc_sigmask64;
+  };
+  /* Keep the signal-mask area at the kernel UAPI-defined 128 bytes. */
+  char __padding[128 - sizeof(sigset_t)];
+  mcontext_t uc_mcontext;
+} ucontext_t;
+
 #elif defined(__riscv)
 
 #define NGREG 32

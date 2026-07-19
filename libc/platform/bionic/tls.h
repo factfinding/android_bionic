@@ -81,6 +81,18 @@ static inline void __set_tls(void* tls) {
   __asm__("mv tp, %0" : : "r"(tls));
 }
 
+#elif defined(__loongarch__)
+
+static inline void** __get_tls(void) {
+  void** result;
+  __asm__("or %0, $tp, $zero" : "=r"(result));
+  return result;
+}
+
+static inline void __set_tls(void* tls) {
+  __asm__("or $tp, %0, $zero" : : "r"(tls));
+}
+
 #elif defined(__x86_64__)
 
 static inline void** __get_tls(void) {

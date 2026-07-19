@@ -207,6 +207,8 @@ static void HandleSigsysSeccompOverride(int /*signal_number*/, siginfo_t* info,
   ctx->uc_mcontext.arm_r0 = ret;
 #elif defined(__i386__)
   ctx->uc_mcontext.gregs[REG_EAX] = ret;
+#elif defined(__loongarch__)
+  ctx->uc_mcontext.sc_regs[4] = ret;  // a0 = r4
 #elif defined(__riscv)
   ctx->uc_mcontext.__gregs[REG_A0] = ret;
 #elif defined(__x86_64__)

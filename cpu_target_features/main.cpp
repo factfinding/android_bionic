@@ -31,6 +31,9 @@ int main() {
 #elif defined(__riscv)
   printRiscvTargetFeatures();
   return 0;
+#elif defined(__loongarch__)
+  printf("LoongArch\n");
+  return 0;
 #else
 #error Unsupported arch. This binary only supports aarch64, arm, x86, x86-64, and risc-v
 #endif

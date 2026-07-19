@@ -1036,6 +1036,18 @@ cc_library_static {
             ],
         },
 
+        loongarch64: {
+            srcs: [
+                "arch-loongarch64/bionic/__bionic_clone.S",
+                "arch-loongarch64/bionic/_exit_with_stack_teardown.S",
+                "arch-loongarch64/bionic/setjmp.S",
+                "arch-loongarch64/bionic/syscall.S",
+                "arch-loongarch64/bionic/vfork.S",
+
+                "arch-loongarch64/string/generic_string.c",
+            ],
+        },
+
         riscv64: {
             srcs: [
                 "arch-riscv64/bionic/__bionic_clone.S",
@@ -1168,6 +1180,14 @@ genrule {
 }
 
 genrule {
+    name: "syscalls-loongarch64",
+    out: ["syscalls-loongarch64.S"],
+    srcs: ["SYSCALLS.TXT"],
+    tools: ["gensyscalls"],
+    cmd: "$(location gensyscalls) loongarch64 $(in) > $(out)",
+}
+
+genrule {
     name: "syscalls-riscv64",
     out: ["syscalls-riscv64.S"],
     srcs: ["SYSCALLS.TXT"],
@@ -1201,6 +1221,9 @@ cc_library_static {
         },
         arm64: {
             srcs: [":syscalls-arm64"],
+        },
+        loongarch64: {
+            srcs: [":syscalls-loongarch64"],
         },
         riscv64: {
             srcs: [":syscalls-riscv64"],
@@ -1698,6 +1721,9 @@ cc_library_headers {
         arm64: {
             export_system_include_dirs: ["kernel/uapi/asm-arm64"],
         },
+        loongarch64: {
+            export_system_include_dirs: ["kernel/uapi/asm-loongarch"],
+        },
         riscv64: {
             export_system_include_dirs: ["kernel/uapi/asm-riscv"],
         },
@@ -2161,6 +2187,15 @@ ndk_headers {
 }
 
 ndk_headers {
+    name: "libc_asm_loongarch64",
+    from: "kernel/uapi/asm-loongarch",
+    to: "loongarch64-linux-android",
+    srcs: ["kernel/uapi/asm-loongarch/**/*.h"],
+    license: "NOTICE",
+    skip_verification: true,
+}
+
+ndk_headers {
     name: "libc_asm_riscv64",
     from: "kernel/uapi/asm-riscv",
     to: "riscv64-linux-android",
@@ -2241,6 +2276,15 @@ cc_object {
     defaults: ["libseccomp_gen_syscall_nrs_defaults"],
     local_include_dirs: [
         "kernel/uapi/asm-arm64",
+        "kernel/uapi",
+    ],
+}
+
+cc_object {
+    name: "libseccomp_gen_syscall_nrs_loongarch64",
+    defaults: ["libseccomp_gen_syscall_nrs_defaults"],
+    local_include_dirs: [
+        "kernel/uapi/asm-loongarch",
         "kernel/uapi",
     ],
 }
@@ -2605,6 +2649,13 @@ cc_library {
                 "libseccomp_policy_app_sources_riscv64",
                 "libseccomp_policy_app_zygote_sources_riscv64",
                 "libseccomp_policy_system_sources_riscv64",
+            ],
+        },
+        loongarch64: {
+            srcs: [
+                "seccomp/loongarch64_app_filter.cpp",
+                "seccomp/loongarch64_app_zygote_filter.cpp",
+                "seccomp/loongarch64_system_filter.cpp",
             ],
         },
         x86: {

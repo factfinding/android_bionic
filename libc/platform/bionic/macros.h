@@ -33,6 +33,8 @@
 #define BIONIC_STOP_UNWIND asm volatile(".cfi_undefined \%eip")
 #elif defined(__riscv)
 #define BIONIC_STOP_UNWIND asm volatile(".cfi_undefined ra")
+#elif defined(__loongarch__)
+#define BIONIC_STOP_UNWIND asm volatile(".cfi_undefined 1")
 #elif defined(__x86_64__)
 #define BIONIC_STOP_UNWIND asm volatile(".cfi_undefined \%rip")
 #endif

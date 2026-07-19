@@ -76,6 +76,14 @@ __BEGIN_DECLS
  * implement the CET shadow stack.
  */
 #define _JBLEN 64
+#elif defined(__loongarch__)
+/**
+ * The size in words of a loongarch64 jmp_buf. Room for callee-saved
+ * registers, including floating point, stack pointer and program counter,
+ * various internal implementation details, and leaving lots of free space.
+ * Deliberately generous, following riscv64's precedent.
+ */
+#define _JBLEN 64
 #elif defined(__x86_64__)
 /** The size in words of an x86-64 jmp_buf. Inherited from OpenBSD. */
 #define _JBLEN 11

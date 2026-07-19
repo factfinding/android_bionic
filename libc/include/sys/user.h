@@ -231,6 +231,11 @@ struct user_fpsimd_struct {
   uint32_t fpcr;
 };
 
+#elif defined(__loongarch__)
+
+// This space deliberately left blank for now.
+// No other libcs have any loongarch64-specific structs.
+
 #elif defined(__riscv)
 
 // This space deliberately left blank for now.
