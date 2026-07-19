@@ -2349,6 +2349,9 @@ cc_genrule {
                 ":libseccomp_gen_syscall_nrs_arm64",
             ],
         },
+        loongarch64: {
+            srcs: [":libseccomp_gen_syscall_nrs_loongarch64"],
+        },
         riscv64: {
             srcs: [":libseccomp_gen_syscall_nrs_riscv64"],
         },
