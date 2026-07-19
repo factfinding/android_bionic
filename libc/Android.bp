@@ -2488,6 +2488,26 @@ cc_genrule {
 }
 
 cc_genrule {
+    name: "libseccomp_policy_app_zygote_sources_loongarch64",
+    recovery_available: true,
+    cmd: "$(location genseccomp) --out-dir=$(genDir) --name-modifier=app_zygote $(in)",
+    tools: ["genseccomp"],
+    srcs: [
+        ":seccomp_syscalls_sources_zygote",
+        ":libseccomp_gen_syscall_nrs_loongarch64",
+    ],
+    out: [
+        "loongarch64_app_zygote_policy.cpp",
+    ],
+    enabled: false,
+    arch: {
+        loongarch64: {
+            enabled: true,
+        },
+    },
+}
+
+cc_genrule {
     name: "libseccomp_policy_app_sources_x86",
     recovery_available: true,
     cmd: "$(location genseccomp) --out-dir=$(genDir) --name-modifier=app $(in)",
@@ -2552,6 +2572,26 @@ cc_genrule {
     enabled: false,
     arch: {
         riscv64: {
+            enabled: true,
+        },
+    },
+}
+
+cc_genrule {
+    name: "libseccomp_policy_app_sources_loongarch64",
+    recovery_available: true,
+    cmd: "$(location genseccomp) --out-dir=$(genDir) --name-modifier=app $(in)",
+    tools: ["genseccomp"],
+    srcs: [
+        ":seccomp_syscalls_sources_app",
+        ":libseccomp_gen_syscall_nrs_loongarch64",
+    ],
+    out: [
+        "loongarch64_app_policy.cpp",
+    ],
+    enabled: false,
+    arch: {
+        loongarch64: {
             enabled: true,
         },
     },
@@ -2627,6 +2667,26 @@ cc_genrule {
     },
 }
 
+cc_genrule {
+    name: "libseccomp_policy_system_sources_loongarch64",
+    recovery_available: true,
+    cmd: "$(location genseccomp) --out-dir=$(genDir) --name-modifier=system $(in)",
+    tools: ["genseccomp"],
+    srcs: [
+        ":seccomp_syscalls_sources_system",
+        ":libseccomp_gen_syscall_nrs_loongarch64",
+    ],
+    out: [
+        "loongarch64_system_policy.cpp",
+    ],
+    enabled: false,
+    arch: {
+        loongarch64: {
+            enabled: true,
+        },
+    },
+}
+
 cc_library {
     name: "libseccomp_policy",
     recovery_available: true,
@@ -2655,10 +2715,10 @@ cc_library {
             ],
         },
         loongarch64: {
-            srcs: [
-                "seccomp/loongarch64_app_filter.cpp",
-                "seccomp/loongarch64_app_zygote_filter.cpp",
-                "seccomp/loongarch64_system_filter.cpp",
+            generated_sources: [
+                "libseccomp_policy_app_sources_loongarch64",
+                "libseccomp_policy_app_zygote_sources_loongarch64",
+                "libseccomp_policy_system_sources_loongarch64",
             ],
         },
         x86: {
