@@ -219,6 +219,13 @@ filegroup {
 }
 
 filegroup {
+    name: "linker_sources_loongarch64",
+    srcs: [
+        "arch/loongarch64/begin.S",
+    ],
+}
+
+filegroup {
     name: "linker_sources_x86",
     srcs: [
         "arch/x86/begin.S",
@@ -242,6 +249,9 @@ cc_defaults {
             version_script: "linker.generic.map",
         },
         riscv64: {
+            version_script: "linker.generic.map",
+        },
+        loongarch64: {
             version_script: "linker.generic.map",
         },
         x86: {
@@ -272,6 +282,9 @@ cc_defaults {
         },
         riscv64: {
             srcs: [":linker_sources_riscv64"],
+        },
+        loongarch64: {
+            srcs: [":linker_sources_loongarch64"],
         },
         x86: {
             srcs: [":linker_sources_x86"],
