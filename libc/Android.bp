@@ -1512,6 +1512,9 @@ cc_defaults {
         arm64: {
             version_script: ":libc.arm64.map",
         },
+        loongarch64: {
+            version_script: ":libc.loongarch64.map",
+        },
         riscv64: {
             version_script: ":libc.riscv64.map",
         },
@@ -1609,6 +1612,14 @@ genrule {
     srcs: ["libc.map.txt"],
     tools: ["generate-version-script"],
     cmd: "$(location generate-version-script) arm64 $(in) $(out)",
+}
+
+genrule {
+    name: "libc.loongarch64.map",
+    out: ["libc.loongarch64.map.txt"],
+    srcs: ["libc.map.txt"],
+    tools: ["generate-version-script"],
+    cmd: "$(location generate-version-script) loongarch64 $(in) $(out)",
 }
 
 genrule {
@@ -1824,6 +1835,9 @@ cc_defaults {
         arm64: {
             version_script: ":libstdc++.arm64.map",
         },
+        loongarch64: {
+            version_script: ":libstdc++.loongarch64.map",
+        },
         riscv64: {
             version_script: ":libstdc++.riscv64.map",
         },
@@ -1861,6 +1875,14 @@ genrule {
     srcs: ["libstdc++.map.txt"],
     tools: ["generate-version-script"],
     cmd: "$(location generate-version-script) arm64 $(in) $(out)",
+}
+
+genrule {
+    name: "libstdc++.loongarch64.map",
+    out: ["libstdc++.loongarch64.map.txt"],
+    srcs: ["libstdc++.map.txt"],
+    tools: ["generate-version-script"],
+    cmd: "$(location generate-version-script) loongarch64 $(in) $(out)",
 }
 
 genrule {

@@ -416,6 +416,7 @@ cc_defaults {
             // "#pragma STDC FENV_ACCESS ON" in e_sqrtl.c is not supported by
             // the loongarch64 LLVM backend yet.
             cflags: ["-Wno-ignored-pragmas"],
+            version_script: ":libm.loongarch64.map",
         },
 
         riscv64: {
@@ -528,6 +529,14 @@ genrule {
     srcs: ["libm.map.txt"],
     tools: ["generate-version-script"],
     cmd: "$(location generate-version-script) arm64 $(in) $(out)",
+}
+
+genrule {
+    name: "libm.loongarch64.map",
+    out: ["libm.loongarch64.map.txt"],
+    srcs: ["libm.map.txt"],
+    tools: ["generate-version-script"],
+    cmd: "$(location generate-version-script) loongarch64 $(in) $(out)",
 }
 
 genrule {
