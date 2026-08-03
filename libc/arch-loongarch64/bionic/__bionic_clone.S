@@ -36,6 +36,11 @@ ENTRY_PRIVATE(__bionic_clone)
   st.d    $a5, $a1, 0
   st.d    $a6, $a1, 8
 
+  // LoongArch's clone syscall takes child_tid before tls.
+  move    $t0, $a3
+  move    $a3, $a4
+  move    $a4, $t0
+
   // Make the system call.
   li.d    $a7, __NR_clone
   syscall 0
