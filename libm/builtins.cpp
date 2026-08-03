@@ -18,9 +18,9 @@
 
 #include "fpmath.h"
 
-#if defined(__arm__) && (__ARM_ARCH <= 7)
-// armv7 arm32 has no instructions to implement these builtins,
-// so we include the msun source in the .bp file instead.
+#if (defined(__arm__) && (__ARM_ARCH <= 7)) || defined(__loongarch__)
+// armv7 and the current LoongArch LLVM backend do not lower these builtins
+// without libcalls, so we include the msun sources in the .bp file instead.
 #else
 double ceil(double x) { return __builtin_ceil(x); }
 float ceilf(float x) { return __builtin_ceilf(x); }
@@ -37,9 +37,9 @@ double fabs(double x) { return __builtin_fabs(x); }
 float fabsf(float x) { return __builtin_fabsf(x); }
 long double fabsl(long double x) { return __builtin_fabsl(x); }
 
-#if defined(__arm__) && (__ARM_ARCH <= 7)
-// armv7 arm32 has no instructions to implement these builtins,
-// so we include the msun source in the .bp file instead.
+#if (defined(__arm__) && (__ARM_ARCH <= 7)) || defined(__loongarch__)
+// armv7 and the current LoongArch LLVM backend do not lower these builtins
+// without libcalls, so we include the msun sources in the .bp file instead.
 #else
 double floor(double x) { return __builtin_floor(x); }
 float floorf(float x) { return __builtin_floorf(x); }
@@ -48,7 +48,8 @@ __weak_reference(floor, floorl);
 #endif
 #endif
 
-#if (defined(__arm__) && (__ARM_ARCH >= 8)) || defined(__aarch64__) || defined(__riscv)
+#if (defined(__arm__) && (__ARM_ARCH >= 8)) || defined(__aarch64__) || defined(__loongarch__) || \
+    defined(__riscv)
 float fmaf(float x, float y, float z) { return __builtin_fmaf(x, y, z); }
 double fma(double x, double y, double z) { return __builtin_fma(x, y, z); }
 #if defined(__ILP32__)
@@ -102,9 +103,9 @@ float sqrtf(float x) { return __builtin_sqrtf(x); }
 __weak_reference(sqrt, sqrtl);
 #endif
 
-#if defined(__arm__) && (__ARM_ARCH <= 7)
-// armv7 arm32 has no instructions to implement these builtins,
-// so we include the msun source in the .bp file instead.
+#if (defined(__arm__) && (__ARM_ARCH <= 7)) || defined(__loongarch__)
+// armv7 and the current LoongArch LLVM backend do not lower these builtins
+// without libcalls, so we include the msun sources in the .bp file instead.
 #else
 double trunc(double x) { return __builtin_trunc(x); }
 float truncf(float x) { return __builtin_truncf(x); }

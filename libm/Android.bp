@@ -294,6 +294,32 @@ filegroup {
 }
 
 filegroup {
+    name: "libm_loongarch64_sources",
+    srcs: [
+        "fenv-loongarch64.c",
+
+        // LLVM 21 does not lower these builtins for LoongArch without
+        // libcalls, so use the portable msun implementations.
+        "upstream-freebsd/lib/msun/src/s_ceil.c",
+        "upstream-freebsd/lib/msun/src/s_ceilf.c",
+        "upstream-freebsd/lib/msun/src/s_floor.c",
+        "upstream-freebsd/lib/msun/src/s_floorf.c",
+        "upstream-freebsd/lib/msun/src/s_llrint.c",
+        "upstream-freebsd/lib/msun/src/s_llrintf.c",
+        "upstream-freebsd/lib/msun/src/s_llround.c",
+        "upstream-freebsd/lib/msun/src/s_llroundf.c",
+        "upstream-freebsd/lib/msun/src/s_lrint.c",
+        "upstream-freebsd/lib/msun/src/s_lrintf.c",
+        "upstream-freebsd/lib/msun/src/s_lround.c",
+        "upstream-freebsd/lib/msun/src/s_lroundf.c",
+        "upstream-freebsd/lib/msun/src/s_round.c",
+        "upstream-freebsd/lib/msun/src/s_roundf.c",
+        "upstream-freebsd/lib/msun/src/s_trunc.c",
+        "upstream-freebsd/lib/msun/src/s_truncf.c",
+    ],
+}
+
+filegroup {
     name: "libm_x86_sources",
     srcs: [
         "fenv-x86.c",
@@ -410,9 +436,7 @@ cc_defaults {
         },
 
         loongarch64: {
-            srcs: [
-                "fenv-loongarch64.c",
-            ],
+            srcs: [":libm_loongarch64_sources"],
             // "#pragma STDC FENV_ACCESS ON" in e_sqrtl.c is not supported by
             // the loongarch64 LLVM backend yet.
             cflags: ["-Wno-ignored-pragmas"],
