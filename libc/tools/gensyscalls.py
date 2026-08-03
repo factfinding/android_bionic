@@ -469,7 +469,7 @@ def main(arch, syscall_file):
             syscall["asm-arm64"] = arm64_genstub(syscall) + aliases(syscall)
 
         if "loongarch64" in syscall:
-            syscall["asm-loongarch64"] = add_footer(64, loongarch64_genstub(syscall), syscall)
+            syscall["asm-loongarch64"] = loongarch64_genstub(syscall) + aliases(syscall)
 
         if "riscv64" in syscall:
             syscall["asm-riscv64"] = riscv64_genstub(syscall) + aliases(syscall)
