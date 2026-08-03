@@ -36,9 +36,8 @@ ENTRY(vfork)
   move    $t0, $tp
   ld.d    $t0, $t0, TLS_SLOT_THREAD_ID * 8
 
-  // Set cached_pid_ to 0, vforked_ to 1, and stash the previous value.
+  // Set cached_pid_ to 0 and vforked_ to 1.
   li.w    $t1, 0x80000000
-  ld.w    $t2, $t0, 20
   st.w    $t1, $t0, 20
 
   li.d    $a0, (CLONE_VM | CLONE_VFORK | SIGCHLD)
@@ -53,8 +52,22 @@ ENTRY(vfork)
   // if (rc == 0) we're the child, and finished...
   beqz    $a0, L(success)
 
-  // else if (rc != 0): reset cached_pid_ and vforked_...
-  st.w    $t2, $t0, 20
+  // LoongArch system calls may clobber all temporary registers, so t0 cannot
+  // be carried across clone like it is on RISC-V. Save clone's result in the
+  // cache, fetch the parent's pid, then restore both the cache and the result.
+  move    $t0, $tp
+  ld.d    $t0, $t0, TLS_SLOT_THREAD_ID * 8
+  st.w    $a0, $t0, 20
+
+  li.d    $a7, __NR_getpid
+  syscall 0
+
+  move    $t0, $tp
+  ld.d    $t0, $t0, TLS_SLOT_THREAD_ID * 8
+  ld.w    $t1, $t0, 20
+  st.w    $a0, $t0, 20
+  move    $a0, $t1
+
   // ...and work out whether we succeeded or failed.
   bltz    $a0, L(failure)
 L(success):
