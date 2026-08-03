@@ -68,10 +68,59 @@ int memcmp(const void* s1, const void* s2, size_t n) {
   return 0;
 }
 
+void* memchr(const void* src, int c, size_t n) {
+  const unsigned char* s = (const unsigned char*)src;
+  const unsigned char needle = (unsigned char)c;
+  for (size_t i = 0; i < n; i++) {
+    if (s[i] == needle) return (void*)(s + i);
+  }
+  return NULL;
+}
+
+void* memrchr(const void* src, int c, size_t n) {
+  const unsigned char* s = (const unsigned char*)src;
+  const unsigned char needle = (unsigned char)c;
+  while (n != 0) {
+    n--;
+    if (s[n] == needle) return (void*)(s + n);
+  }
+  return NULL;
+}
+
 size_t strlen(const char* s) {
   size_t n = 0;
   while (s[n] != '\0') n++;
   return n;
+}
+
+size_t strnlen(const char* s, size_t max_length) {
+  size_t n = 0;
+  while (n < max_length && s[n] != '\0') n++;
+  return n;
+}
+
+char* strchr(const char* s, int c) {
+  const char needle = (char)c;
+  for (;;) {
+    if (*s == needle) return (char*)s;
+    if (*s == '\0') return NULL;
+    s++;
+  }
+}
+
+char* strchrnul(const char* s, int c) {
+  const char needle = (char)c;
+  while (*s != '\0' && *s != needle) s++;
+  return (char*)s;
+}
+
+char* strrchr(const char* s, int c) {
+  const char needle = (char)c;
+  const char* result = NULL;
+  do {
+    if (*s == needle) result = s;
+  } while (*s++ != '\0');
+  return (char*)result;
 }
 
 int strcmp(const char* s1, const char* s2) {
