@@ -102,7 +102,25 @@ static const char* const kLdConfigVndkLiteFilePath = "/system/etc/ld.config.vndk
 
 static const char* const kLdGeneratedConfigFilePath = "/linkerconfig/ld.config.txt";
 
-#if defined(__LP64__)
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+#if defined(__aarch64__)
+#define NATIVE_BRIDGE_LIB_DIR "lib64/arm64"
+#elif defined(__arm__)
+#define NATIVE_BRIDGE_LIB_DIR "lib/arm"
+#elif defined(__riscv)
+#define NATIVE_BRIDGE_LIB_DIR "lib64/riscv64"
+#else
+#error "Unknown native bridge guest architecture"
+#endif
+static const char* const kSystemLibDir        = "/system/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kOdmLibDir           = "/odm/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kVendorLibDir        = "/vendor/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kVendorExtraLibDir   = "/vendor_extra/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kAsanSystemLibDir    = "/data/asan/system/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kAsanOdmLibDir       = "/data/asan/odm/" NATIVE_BRIDGE_LIB_DIR;
+static const char* const kAsanVendorLibDir    = "/data/asan/vendor/" NATIVE_BRIDGE_LIB_DIR;
+#undef NATIVE_BRIDGE_LIB_DIR
+#elif defined(__LP64__)
 static const char* const kSystemLibDir        = "/system/lib64";
 static const char* const kOdmLibDir           = "/odm/lib64";
 static const char* const kVendorLibDir        = "/vendor/lib64";
@@ -3671,6 +3689,14 @@ void init_sanitizer_mode(const char *interp ) {
 
 std::vector<android_namespace_t*> init_default_namespaces(const char* executable_path) {
   g_default_namespace.set_name("(default)");
+
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  // The generated linker configuration describes the host architecture.  A
+  // guest linker must not use its /system/${LIB} search paths, or DT_NEEDED
+  // entries from the guest executable can resolve to host ELF files.  Guest
+  // namespaces are installed by the Native Bridge callbacks after startup.
+  return init_default_namespace_no_config(g_is_asan, g_is_hwasan);
+#endif
 
   const Config* config = nullptr;
 
