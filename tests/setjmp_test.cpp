@@ -66,7 +66,7 @@ TEST(setjmp, sigsetjmp_0_smoke) {
 TEST(setjmp, sigsetjmp_1_smoke) {
   int value;
   sigjmp_buf jb;
-  if ((value = sigsetjmp(jb, 0)) == 0) {
+  if ((value = sigsetjmp(jb, 1)) == 0) {
     siglongjmp(jb, 0xabc);
     FAIL(); // Unreachable.
   } else {
@@ -261,6 +261,8 @@ TEST(setjmp, setjmp_fp_registers) {
 #elif defined(__i386__)
 #define JB_SIGFLAG_OFFSET 8
 #elif defined(__riscv)
+#define JB_SIGFLAG_OFFSET 0
+#elif defined(__loongarch__)
 #define JB_SIGFLAG_OFFSET 0
 #elif defined(__x86_64)
 #define JB_SIGFLAG_OFFSET 8

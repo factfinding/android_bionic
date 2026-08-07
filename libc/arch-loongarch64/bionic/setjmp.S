@@ -79,7 +79,7 @@ END(_setjmp)
 
 // int sigsetjmp(sigjmp_buf env, int save_signal_mask);
 ENTRY_WEAK_FOR_NATIVE_BRIDGE(sigsetjmp)
-  addi.d $sp, $sp, -24
+  addi.d $sp, $sp, -32
   st.d $a0, $sp, 0
   st.d $a1, $sp, 8
   st.d $ra, $sp, 16
@@ -105,7 +105,7 @@ ENTRY_WEAK_FOR_NATIVE_BRIDGE(sigsetjmp)
   // Restore original a0/ra.
   ld.d $a0, $sp, 0
   ld.d $ra, $sp, 16
-  addi.d $sp, $sp, 24
+  addi.d $sp, $sp, 32
 
   // Get the cookie.
   ld.d $a1, $a0, _JB_SIGFLAG
@@ -158,24 +158,23 @@ ENTRY_WEAK_FOR_NATIVE_BRIDGE(siglongjmp)
   andi $a3, $a2, 1
   beqz $a3, 1f
 
-  addi.d $sp, $sp, -16
+  addi.d $sp, $sp, -32
   st.d $a0, $sp, 0
   st.d $ra, $sp, 8
+  st.d $a1, $sp, 16
 
   // Restore the signal mask.
-  move $t0, $a1 // Save 'value'.
-
   move $a2, $a0
   li.d $a0, 2 // SIG_SETMASK
   addi.d $a1, $a2, _JB_SIGMASK // new_mask
   li.d $a2, 0 // NULL
   bl sigprocmask
-  move $a1, $t0 // Restore 'value'.
 
-  // Restore original a0 and ra.
+  // Restore original a0, ra, and value.
   ld.d $a0, $sp, 0
   ld.d $ra, $sp, 8
-  addi.d $sp, $sp, 16
+  ld.d $a1, $sp, 16
+  addi.d $sp, $sp, 32
 
   ld.d $a2, $a0, _JB_SIGFLAG
 1:
@@ -197,7 +196,7 @@ ENTRY_WEAK_FOR_NATIVE_BRIDGE(siglongjmp)
   m_unmangle_registers $a2, sp_reg=$a3
   move $sp, $a3
 
-  addi.d $sp, $sp, -24
+  addi.d $sp, $sp, -32
   st.d   $ra, $sp, 0
   st.d   $a0, $sp, 8
   st.d   $a1, $sp, 16
@@ -206,7 +205,7 @@ ENTRY_WEAK_FOR_NATIVE_BRIDGE(siglongjmp)
   ld.d   $ra, $sp, 0
   ld.d   $a0, $sp, 8
   ld.d   $a1, $sp, 16
-  addi.d $sp, $sp, 24
+  addi.d $sp, $sp, 32
 
   // Restore floating point registers.
   fld.d $fs0, $a0, _JB_FS0
