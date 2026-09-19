@@ -55,3 +55,12 @@ cc_library_shared {
     nocrt: true,
     no_crt_pad_segment: true,
 }
+
+// Standalone probe for generated PT_LOAD alignment fixtures. Invoke through
+// the old/candidate linker explicitly to compare mapping bytes on 16KiB hosts.
+cc_binary {
+    name: "linker_segment_alignment_probe",
+    srcs: ["segment_alignment_probe.cpp"],
+    shared_libs: ["libdl"],
+    compile_multilib: "64",
+}

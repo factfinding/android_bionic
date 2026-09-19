@@ -457,6 +457,20 @@ static size_t phdr_table_get_relro_min_align(const ElfW(Phdr)* relro_phdr,
  * Linker bug: https://sourceware.org/bugzilla/show_bug.cgi?id=28824
  */
 void ElfReader::FixMinAlignFor16KiB() {
+  // Some post-link protectors append a segment without updating p_align.
+  // File mapping requires p_vaddr and p_offset to have the same page offset;
+  // trusting the advertised alignment otherwise maps the wrong file bytes.
+  // Use the existing copying loader when the actual layout is 4KiB-compatible
+  // but not 16KiB-compatible. Do not relax the 4KiB congruence requirement.
+  for (size_t i = 0; i < phdr_num_; ++i) {
+    const auto& phdr = phdr_table_[i];
+    if (phdr.p_type == PT_LOAD && phdr.p_filesz != 0 &&
+        (phdr.p_vaddr % 16384) != (phdr.p_offset % 16384) &&
+        (phdr.p_vaddr % 4096) == (phdr.p_offset % 4096)) {
+      min_align_ = std::min(min_align_, size_t{4096});
+    }
+  }
+
   // A binary with LOAD segment alignments of at least 16KiB can still be incompatible with 16KiB
   // page sizes if the first RW segment has a RELRO prefix ending at a non-16KiB-aligned address. We
   // need to check for this possibility here and adjust min_align_ accordingly.
