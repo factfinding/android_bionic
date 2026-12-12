@@ -107,3 +107,10 @@ class DlErrorRestorer {
 
 extern bool g_is_ldd;
 extern pthread_mutex_t g_dl_mutex;
+
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+// Called by the owner of g_dl_mutex around each constructor and destructor it runs. While one
+// runs, the loaded libraries are stable, and dladdr reads them without waiting for g_dl_mutex.
+void linker_begin_callback();
+void linker_end_callback();
+#endif

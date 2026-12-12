@@ -417,7 +417,13 @@ static void call_function(const char* function_name __unused,
   }
 
   LD_DEBUG(calls, "[ Calling c-tor %s @ %p for '%s' ]", function_name, function, realpath);
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  linker_begin_callback();
+#endif
   function(g_argc, g_argv, g_envp);
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  linker_end_callback();
+#endif
   LD_DEBUG(calls, "[ Done calling c-tor %s @ %p for '%s' ]", function_name, function, realpath);
 }
 
@@ -429,7 +435,13 @@ static void call_function(const char* function_name __unused,
   }
 
   LD_DEBUG(calls, "[ Calling d-tor %s @ %p for '%s' ]", function_name, function, realpath);
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  linker_begin_callback();
+#endif
   function();
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  linker_end_callback();
+#endif
   LD_DEBUG(calls, "[ Done calling d-tor %s @ %p for '%s' ]", function_name, function, realpath);
 }
 

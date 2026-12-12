@@ -32,11 +32,20 @@
 #include "linker_dlwarning.h"
 #include "linker_globals.h"
 
+#include <limits.h>
 #include <link.h>
+#include <linux/futex.h>
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/syscall.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <atomic>
+
 #include <android/api-level.h>
 
 #include <bionic/pthread_internal.h>
@@ -100,6 +109,97 @@ bool __loader_android_handle_signal(int signal_number, siginfo_t* info,
 
 pthread_mutex_t g_dl_mutex = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+// Constructors and destructors run with g_dl_mutex held. An application that takes its own lock
+// inside a hooked dlclose() and also holds that lock across dladdr() deadlocks when a constructor
+// calls dlclose() while another thread is inside the lock (Xiaohongshu's ByteHook and libtuner.so).
+// Translated code makes both windows long enough to meet at every start. While the owner of
+// g_dl_mutex runs a constructor or destructor, the solist and every soinfo in it are stable, so
+// dladdr() reads them without the mutex then. The owner waits for such readers before it runs
+// linker code again.
+static std::atomic<bool> g_dl_in_callback;
+static std::atomic<uint32_t> g_dl_lockless_readers;
+// Advanced when g_dl_mutex is released or its owner enters a callback.
+static std::atomic<uint32_t> g_dl_release_serial;
+static std::atomic<uint32_t> g_dl_release_waiters;
+
+static void dl_wake_release_waiters() {
+  g_dl_release_serial.fetch_add(1);
+  if (g_dl_release_waiters.load() != 0) {
+    syscall(__NR_futex, &g_dl_release_serial, FUTEX_WAKE_PRIVATE, INT_MAX, nullptr, nullptr, 0);
+  }
+}
+
+void linker_begin_callback() {
+  g_dl_in_callback.store(true);
+  dl_wake_release_waiters();
+}
+
+void linker_end_callback() {
+  g_dl_in_callback.store(false);
+  while (g_dl_lockless_readers.load() != 0) {
+    sched_yield();
+  }
+}
+
+class DlMutexLocker {
+ public:
+  DlMutexLocker() {
+    pthread_mutex_lock(&g_dl_mutex);
+    // Set only while the owner runs a callback: this is a call from a constructor or destructor.
+    nested_in_callback_ = g_dl_in_callback.load(std::memory_order_relaxed);
+    if (nested_in_callback_) linker_end_callback();
+  }
+  ~DlMutexLocker() {
+    if (nested_in_callback_) {
+      linker_begin_callback();
+      pthread_mutex_unlock(&g_dl_mutex);
+    } else {
+      pthread_mutex_unlock(&g_dl_mutex);
+      dl_wake_release_waiters();
+    }
+  }
+
+ private:
+  bool nested_in_callback_;
+  BIONIC_DISALLOW_COPY_AND_ASSIGN(DlMutexLocker);
+};
+
+static int dladdr_waiting_for_callback(const void* addr, Dl_info* info) {
+  while (true) {
+    uint32_t serial = g_dl_release_serial.load();
+    if (pthread_mutex_trylock(&g_dl_mutex) == 0) {
+      int result = do_dladdr(addr, info);
+      pthread_mutex_unlock(&g_dl_mutex);
+      dl_wake_release_waiters();
+      return result;
+    }
+    g_dl_lockless_readers.fetch_add(1);
+    if (g_dl_in_callback.load()) {
+      int result = do_dladdr(addr, info);
+      g_dl_lockless_readers.fetch_sub(1);
+      return result;
+    }
+    g_dl_lockless_readers.fetch_sub(1);
+    g_dl_release_waiters.fetch_add(1);
+    if (g_dl_release_serial.load() == serial) {
+      // The timeout only bounds a release the serial does not cover (the startup unlock).
+      timespec timeout = {0, 10'000'000};
+      syscall(__NR_futex, &g_dl_release_serial, FUTEX_WAIT_PRIVATE, serial, &timeout, nullptr, 0);
+    }
+    g_dl_release_waiters.fetch_sub(1);
+  }
+}
+#else
+class DlMutexLocker {
+ public:
+  DlMutexLocker() : locker_(&g_dl_mutex) {}
+
+ private:
+  ScopedPthreadMutexLocker locker_;
+};
+#endif
+
 static char* __bionic_set_dlerror(char* new_value) {
   char* old_value = __get_thread()->current_dlerror;
   __get_thread()->current_dlerror = new_value;
@@ -125,12 +225,12 @@ char* __loader_dlerror() {
 }
 
 void __loader_android_get_LD_LIBRARY_PATH(char* buffer, size_t buffer_size) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   do_android_get_LD_LIBRARY_PATH(buffer, buffer_size);
 }
 
 void __loader_android_update_LD_LIBRARY_PATH(const char* ld_library_path) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   do_android_update_LD_LIBRARY_PATH(ld_library_path);
 }
 
@@ -138,7 +238,7 @@ static void* dlopen_ext(const char* filename,
                         int flags,
                         const android_dlextinfo* extinfo,
                         const void* caller_addr) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   g_linker_logger.ResetState();
   void* result = do_dlopen(filename, flags, extinfo, caller_addr);
   if (result == nullptr) {
@@ -160,7 +260,7 @@ void* __loader_dlopen(const char* filename, int flags, const void* caller_addr) 
 }
 
 void* dlsym_impl(void* handle, const char* symbol, const char* version, const void* caller_addr) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   g_linker_logger.ResetState();
   void* result;
   if (!do_dlsym(handle, symbol, version, caller_addr, &result)) {
@@ -180,12 +280,16 @@ void* __loader_dlvsym(void* handle, const char* symbol, const char* version, con
 }
 
 int __loader_dladdr(const void* addr, Dl_info* info) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+#if defined(__ANDROID_NATIVE_BRIDGE__)
+  return dladdr_waiting_for_callback(addr, info);
+#else
+  DlMutexLocker locker;
   return do_dladdr(addr, info);
+#endif
 }
 
 int __loader_dlclose(void* handle) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   int result = do_dlclose(handle);
   if (result != 0) {
     __bionic_format_dlerror("dlclose failed", linker_get_error_buffer());
@@ -194,20 +298,20 @@ int __loader_dlclose(void* handle) {
 }
 
 int __loader_dl_iterate_phdr(int (*cb)(dl_phdr_info* info, size_t size, void* data), void* data) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   return do_dl_iterate_phdr(cb, data);
 }
 
 #if defined(__arm__)
 _Unwind_Ptr __loader_dl_unwind_find_exidx(_Unwind_Ptr pc, int* pcount) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   return do_dl_unwind_find_exidx(pc, pcount);
 }
 #endif
 
 void __loader_android_set_application_target_sdk_version(int target) {
   // lock to avoid modification in the middle of dlopen.
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   set_application_target_sdk_version(target);
 }
 
@@ -216,13 +320,13 @@ int __loader_android_get_application_target_sdk_version() {
 }
 
 void __loader_android_dlwarning(void* obj, void (*f)(void*, const char*)) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   get_dlwarning(obj, f);
 }
 
 bool __loader_android_init_anonymous_namespace(const char* shared_libs_sonames,
                                                const char* library_search_path) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   bool success = init_anonymous_namespace(shared_libs_sonames, library_search_path);
   if (!success) {
     __bionic_format_dlerror("android_init_anonymous_namespace failed", linker_get_error_buffer());
@@ -238,7 +342,7 @@ android_namespace_t* __loader_android_create_namespace(const char* name,
                                                 const char* permitted_when_isolated_path,
                                                 android_namespace_t* parent_namespace,
                                                 const void* caller_addr) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
 
   android_namespace_t* result = create_namespace(caller_addr,
                                                  name,
@@ -258,7 +362,7 @@ android_namespace_t* __loader_android_create_namespace(const char* name,
 bool __loader_android_link_namespaces(android_namespace_t* namespace_from,
                                       android_namespace_t* namespace_to,
                                       const char* shared_libs_sonames) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
 
   bool success = link_namespaces(namespace_from, namespace_to, shared_libs_sonames);
 
@@ -271,7 +375,7 @@ bool __loader_android_link_namespaces(android_namespace_t* namespace_from,
 
 bool __loader_android_link_namespaces_all_libs(android_namespace_t* namespace_from,
                                                android_namespace_t* namespace_to) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
 
   bool success = link_namespaces_all_libs(namespace_from, namespace_to);
 
@@ -283,27 +387,27 @@ bool __loader_android_link_namespaces_all_libs(android_namespace_t* namespace_fr
 }
 
 android_namespace_t* __loader_android_get_exported_namespace(const char* name) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   return get_exported_namespace(name);
 }
 
 void __loader_cfi_fail(uint64_t CallSiteTypeId, void* Ptr, void *DiagData, void *CallerPc) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   CFIShadowWriter::CfiFail(CallSiteTypeId, Ptr, DiagData, CallerPc);
 }
 
 void __loader_add_thread_local_dtor(void* dso_handle) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   increment_dso_handle_reference_counter(dso_handle);
 }
 
 void __loader_remove_thread_local_dtor(void* dso_handle) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   decrement_dso_handle_reference_counter(dso_handle);
 }
 
 void __loader_android_set_16kb_appcompat_mode(bool enable_app_compat) {
-  ScopedPthreadMutexLocker locker(&g_dl_mutex);
+  DlMutexLocker locker;
   set_16kb_appcompat_mode(enable_app_compat);
 }
 
